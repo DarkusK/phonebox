@@ -41,8 +41,8 @@ test('an update shows in the header on every section, and the button installs it
 test('the header button waits for unsaved changes, since the agent restarts', async ({ page }) => {
   const top = await open(page, status({ agentUpdate: true }));
   await page.goto('/settings/#general');
-  const theme = page.locator('[data-bind="display.theme"]');
-  await theme.selectOption((await theme.inputValue()) === 'graphite' ? 'warm' : 'graphite');
+  const orientation = page.locator('[data-bind="display.orientation"]');
+  await orientation.selectOption((await orientation.inputValue()) === 'portrait' ? 'landscape' : 'portrait');
   await expect(page.locator('#save')).toBeEnabled();
   await top.click();
   await expect(page.locator('#toast')).toContainText('Save your changes first');

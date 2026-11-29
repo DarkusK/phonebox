@@ -49,7 +49,7 @@ test('out-of-range darkening and blur are clamped', async ({ page }) => {
 test('the settings live preview shows the wallpaper with the darkening being edited', async ({ page }) => {
   // the demo has no picture: the preview's CSS loads it over the network, the settings page through the demo's fetch
   await page.route('**/api/wallpaper*', (route) => route.fulfill({ body: PNG, contentType: 'image/png' }));
-  await page.goto('/settings/#general');
+  await page.goto('/settings/#looks');
   await expect(page.locator('#save')).toBeVisible();
   await page.evaluate((b64) => {
     const original = window.fetch;
@@ -59,7 +59,6 @@ test('the settings live preview shows the wallpaper with the darkening being edi
     return refreshWallpaper();
   }, PNG.toString('base64'));
   await expect(page.locator('#wallpaperPreview')).toHaveAttribute('src', /^blob:/);
-  await page.locator('#appearanceSettings').getByRole('button', { name: 'Show live appearance preview', exact: true }).click();
   const frame = page.frameLocator('iframe[title="Live appearance preview"]');
   await expect(frame.locator('#wallpaper')).toHaveCount(1);
   await page.locator('[data-bind="display.wallpaper.dim"]').fill('20');

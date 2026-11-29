@@ -46,11 +46,11 @@ test('a later save of an unrelated setting keeps the answers off', async ({ page
   await seed(page, config({ phoneApprovals: false }));
   await expect(page.locator('[data-bind="opencode.phoneApprovals"]')).not.toBeChecked();
 
-  await page.locator('[data-bind="display.theme"]').selectOption('graphite');
+  await page.locator('[data-bind="display.orientation"]').selectOption('portrait');
   await page.locator('#save').click();
   await expect(page.locator('#toast')).toHaveText(/^Saved/);
 
   await page.reload();
-  await expect(page.locator('[data-bind="display.theme"]')).toHaveValue('graphite');
+  await expect(page.locator('[data-bind="display.orientation"]')).toHaveValue('portrait');
   await expect(page.locator('[data-bind="opencode.phoneApprovals"]')).not.toBeChecked();
 });

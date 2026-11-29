@@ -1,11 +1,14 @@
 const { test, expect } = require('@playwright/test');
 
+// the theme is picked from the cards in Settings › Appearance; the chosen one is the checked radio
+const chosenTheme = (page) => page.locator('#themeGrid [aria-checked="true"] .tm-name');
+const themeCard = (page, name) => page.locator('#themeGrid .theme-card', { hasText: name });
+
 async function editTheme(page) {
-  await page.goto('/settings/#general');
-  const theme = page.locator('[data-bind="display.theme"]');
-  await expect(theme).toBeVisible();
-  const draft = (await theme.inputValue()) === 'graphite' ? 'warm' : 'graphite';
-  await theme.selectOption(draft);
+  await page.goto('/settings/#looks');
+  await expect(chosenTheme(page)).toBeVisible();
+  const draft = (await chosenTheme(page).textContent()) === 'Graphite' ? 'Warm' : 'Graphite';
+  await themeCard(page, draft).click();
   await expect(page.locator('#save')).toBeEnabled();
   return draft;
 }
@@ -38,7 +41,7 @@ test('a settings transport failure reports the error and keeps the draft', async
   expect(failure, `CONTROL: HTTP conflict displayed. EXPECTED: error toast and false | ACTUAL: ${JSON.stringify(failure)}`)
     .toEqual({ result: false, toast: 'Could not save' });
   await expect(page.locator('#toast')).toHaveClass(/\berr\b/);
-  await expect(page.locator('[data-bind="display.theme"]')).toHaveValue(draft);
+  await expect(chosenTheme(page)).toHaveText(draft);
   await expect(page.locator('#save')).toBeEnabled();
 });
 
@@ -47,7 +50,7 @@ test('a settings save can be retried after the connection recovers', async ({ pa
   expect((await saveWithFailedRequest(page, null)).result).toBe(false);
   await page.locator('#save').click();
   await expect(page.locator('#save')).toBeDisabled();
-  await expect(page.locator('[data-bind="display.theme"]')).toHaveValue(draft);
+  await expect(chosenTheme(page)).toHaveText(draft);
   await expect(page.locator('#toast')).toHaveText(/^Saved/);
 });
 
@@ -57,19 +60,19 @@ test('a partial settings load and repeated Revert leave the form clean', async (
     display: { language: 'en', theme: 'default' },
     pages: [],
   })));
-  await page.goto('/settings/#general');
+  await page.goto('/settings/#looks');
   await expect(page.locator('#displayLangSel')).toHaveValue('en');
   const save = page.locator('#save');
   const initialClean = await save.isDisabled();
-  const theme = page.locator('[data-bind="display.theme"]');
-  await theme.selectOption('graphite');
+  await themeCard(page, 'Graphite').click();
   await expect(save).toBeEnabled();
-  await page.locator('#revert').click();
-  await expect(theme).toHaveValue('default');
+  await page.locator('#looksRevert').click();
+  await expect(chosenTheme(page)).toHaveText('Default');
   const revertedClean = await save.isDisabled();
   expect({ initialClean, revertedClean },
     `CONTROL: theme changed and reverted. EXPECTED: clean on load and revert | ACTUAL: load=${initialClean}, revert=${revertedClean}`)
     .toEqual({ initialClean: true, revertedClean: true });
+  await page.evaluate(() => { location.hash = '#general'; });
   await page.locator('#displayLangSel').selectOption('tr');
   await expect(save).toBeEnabled();
   await page.locator('#revert').click();

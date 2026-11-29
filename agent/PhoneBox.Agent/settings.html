@@ -347,7 +347,7 @@ input[type=color] { width: 42px; height: 34px; border: 1px solid var(--line); bo
 .results small { color: var(--muted); }
 
 /* Technical editors and sliders keep physical left-to-right navigation in RTL settings. */
-[dir="rtl"] :is(#general, #shortcuts, #rules) input[type="range"],
+[dir="rtl"] :is(#general, #looks, #shortcuts, #rules) input[type="range"],
 [dir="rtl"] :is(#general, #shortcuts, #rules) .technical-input,
 [dir="rtl"] #general :is(input[type="password"], input[data-bind$="url" i], input[data-bind$="path" i],
                          input[data-bind$="host" i], input[data-bind$="key" i], input[data-bind$="id" i]),
@@ -512,6 +512,30 @@ nav a.on::before { color: var(--accent); }
   .grid2 { grid-template-columns: 1fr; }
   .deck { --cols: 3 !important; }
 }
+/* Appearance: theme cards, accent dots and the preview that stays in view */
+.looks { display: grid; grid-template-columns: minmax(300px, 440px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.looks-preview { position: sticky; top: 76px; }
+.looks-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+.looks-bar select { max-width: 220px; }
+.looks-state { flex: 1; font-size: 12.5px; color: var(--muted); min-width: 120px; }
+.looks-state.dirty { color: var(--warn); font-weight: 600; }
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.theme-card { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-2); cursor: pointer; font: inherit; color: var(--text); text-align: start; }
+.theme-card:hover { border-color: var(--muted); }
+.theme-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.theme-card .tm-name { font-size: 12.5px; font-weight: 600; padding: 0 2px 2px; }
+.tm { position: relative; display: block; aspect-ratio: 16 / 10; border-radius: 8px; overflow: hidden; }
+.tm-glow { position: absolute; inset: 0; opacity: var(--glow); background: radial-gradient(circle at 18% 0%, color-mix(in srgb, var(--a) 35%, transparent), transparent 60%); }
+.tm-grid { position: absolute; inset: 8%; display: grid; grid-template-columns: 1.4fr 1fr; grid-template-rows: 1fr 1fr; gap: 6%; }
+.tm-grid i { border: 1px solid; border-radius: 5px; }
+.tm-big { grid-row: span 2; position: relative; }
+.tm-big b { position: absolute; inset-inline-start: 14%; top: 18%; width: 52%; height: 14%; border-radius: 3px; background: var(--tx); opacity: .85; }
+.tm-big u { position: absolute; inset-inline-start: 14%; bottom: 18%; width: 34%; height: 9%; border-radius: 3px; background: var(--a); }
+.accent-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.accent-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+.accent-dot.on, .accent-custom.on { box-shadow: 0 0 0 2px var(--text); }
+.accent-custom { width: 34px; height: 30px; padding: 2px; border-radius: 8px; cursor: pointer; }
+@media (max-width: 1100px) { .looks { grid-template-columns: minmax(0, 1fr); } .looks-preview { position: static; order: -1; } }
 </style>
 </head>
 <body>
@@ -532,6 +556,7 @@ nav a.on::before { color: var(--accent); }
 <div class="layout">
   <nav id="nav">
     <a href="#pages" class="on" data-i18n="s.nav.pages">Pages</a>
+    <a href="#looks" data-i18n="s.nav.looks">Appearance</a>
     <a href="#shortcuts" data-i18n="s.nav.shortcuts">Shortcuts</a>
     <a href="#rules" data-i18n="s.nav.rules">Rules</a>
     <a href="#webhooks" data-i18n="s.nav.webhooks">Webhooks</a>
@@ -557,6 +582,44 @@ nav a.on::before { color: var(--accent); }
             <div class="canvas-wrap"><div class="phone"><div class="canvas" id="canvas"></div><div class="preview" id="previewBox" hidden></div></div></div>
           </div>
           <div id="peRest"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="looks">
+      <h2 data-i18n="s.nav.looks">Appearance</h2>
+      <p class="lead" data-i18n="s.looks.lead">Choose how the panel looks. The preview on the right shows your changes at once; the phone gets them when you press Save.</p>
+      <div class="looks">
+        <div class="looks-side">
+          <div class="card">
+            <h3 data-i18n="s.display.theme">Theme</h3>
+            <div class="theme-grid" id="themeGrid" role="radiogroup" data-i18n-aria="s.display.theme"></div>
+            <h3 style="margin-top:16px" data-i18n="s.display.accent">Accent colour</h3>
+            <div class="accent-row" id="accentRow"><input type="color" data-bind="display.accent" id="accentInput" class="accent-custom" data-i18n-title="s.looks.custom" title="Your own colour"></div>
+            <label class="check" style="margin-top:10px"><input type="checkbox" data-bind="display.artTint"> <span data-i18n="s.display.artTint">Tint the background with the album art</span></label>
+          </div>
+          <div class="card">
+            <div class="field" style="margin:0"><label data-i18n="s.display.wallpaper">Wallpaper</label>
+              <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
+                <img id="wallpaperPreview" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:none">
+                <input type="file" id="wallpaperFile" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="display:none">
+                <button class="btn sm" type="button" id="wallpaperUpload" data-i18n="s.display.wallpaperUpload">Choose a picture…</button>
+                <button class="btn sm" type="button" id="wallpaperRemove" data-i18n="s.k.remove" style="display:none">Remove</button>
+                <div class="field" style="margin:0;width:110px"><label data-i18n="s.display.wallpaperDim">Darken (%)</label><input type="number" min="0" max="90" data-bind="display.wallpaper.dim" data-type="int"></div>
+                <div class="field" style="margin:0;width:110px"><label data-i18n="s.display.wallpaperBlur">Blur (px)</label><input type="number" min="0" max="20" data-bind="display.wallpaper.blur" data-type="int"></div>
+              </div>
+              <span class="hint" data-i18n="s.display.wallpaperHint">A JPEG, PNG or WEBP picture (up to 4 MB) behind every page. It is saved at once; Darken and Blur are saved with the other settings.</span></div>
+          </div>
+          <div class="card" id="appearanceSettings"></div>
+        </div>
+        <div class="looks-preview">
+          <div class="looks-bar">
+            <select id="appearancePreviewPage" data-i18n-aria="s.appearance.previewPage" aria-label="Appearance preview page"></select>
+            <span class="looks-state" id="looksState"></span>
+            <button class="btn sm" type="button" id="looksRevert" data-i18n="s.revert" disabled>Revert</button>
+            <button class="btn sm primary" type="button" id="looksSave" data-i18n="s.save" disabled>Save</button>
+          </div>
+          <div class="preview" id="looksPreview"></div>
         </div>
       </div>
     </section>
@@ -590,7 +653,6 @@ nav a.on::before { color: var(--accent); }
 
     <section id="general">
       <h2 data-i18n="s.nav.general">General</h2>
-      <div class="card" id="appearanceSettings"></div>
       <div class="card" id="controlSettings"></div>
       <p class="lead" data-i18n="s.general.lead">Weather, night mode, display behaviour and the phone connection.</p>
 
@@ -758,21 +820,7 @@ nav a.on::before { color: var(--accent); }
         <div class="row" style="gap:16px;margin-bottom:12px;align-items:flex-end;flex-wrap:wrap">
           <div class="field" style="margin:0"><label data-i18n="lang.label">Language</label>
             <select data-bind="display.language" id="displayLangSel"></select></div>
-          <div class="field" style="margin:0"><label data-i18n="s.display.theme">Theme</label>
-            <select data-bind="display.theme"><option value="default" data-i18n="s.display.theme.default">Default</option><option value="amoled" data-i18n="s.display.theme.amoled">AMOLED black</option><option value="midnight" data-i18n="s.display.theme.midnight">Midnight blue</option><option value="warm" data-i18n="s.display.theme.warm">Warm</option><option value="graphite" data-i18n="s.display.theme.graphite">Graphite</option></select></div>
-          <div class="field" style="margin:0"><label data-i18n="s.display.accent">Accent colour</label><input type="color" data-bind="display.accent" style="width:56px;height:36px;padding:2px"></div>
-          <label class="check" style="margin-bottom:8px"><input type="checkbox" data-bind="display.artTint"> <span data-i18n="s.display.artTint">Tint the background with the album art</span></label>
         </div>
-        <div class="field" style="max-width:640px"><label data-i18n="s.display.wallpaper">Wallpaper</label>
-          <div class="row" style="align-items:center;gap:8px;flex-wrap:wrap">
-            <img id="wallpaperPreview" alt="" style="width:96px;height:54px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:none">
-            <input type="file" id="wallpaperFile" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="display:none">
-            <button class="btn sm" type="button" id="wallpaperUpload" data-i18n="s.display.wallpaperUpload">Choose a picture…</button>
-            <button class="btn sm" type="button" id="wallpaperRemove" data-i18n="s.k.remove" style="display:none">Remove</button>
-            <div class="field" style="margin:0;width:110px"><label data-i18n="s.display.wallpaperDim">Darken (%)</label><input type="number" min="0" max="90" data-bind="display.wallpaper.dim" data-type="int"></div>
-            <div class="field" style="margin:0;width:110px"><label data-i18n="s.display.wallpaperBlur">Blur (px)</label><input type="number" min="0" max="20" data-bind="display.wallpaper.blur" data-type="int"></div>
-          </div>
-          <span class="hint" data-i18n="s.display.wallpaperHint">A JPEG, PNG or WEBP picture (up to 4 MB) behind every page. It is saved at once; Darken and Blur are saved with the other settings.</span></div>
         <div class="field" style="max-width:420px"><label data-i18n="s.display.orientation">Orientation</label>
           <select data-bind="display.orientation"><option value="landscape" data-i18n="s.display.orientation.landscape">Landscape</option><option value="portrait" data-i18n="s.display.orientation.portrait">Portrait</option><option value="auto" data-i18n="s.display.orientation.auto">Follow the phone</option></select>
           <span class="hint" data-i18n="s.display.orientationHint">You design pages in landscape; in portrait the panel arranges the widgets by itself, top to bottom. Tablets use the same pages, just bigger.</span></div>
@@ -1267,6 +1315,7 @@ function changed() {
   $('save').disabled = !dirty;
   $('revert').disabled = !dirty;
   $('hdr').classList.toggle('is-dirty', dirty);
+  if ($('looksState')) renderLooksState();
   $('json').value = JSON.stringify(cfg, null, 2);
   queuePreview();
 }
@@ -3745,28 +3794,76 @@ function appearanceEditor(owner, parents, label, widget = false) {
 
 function renderAppearanceSettings() {
   const root = $('appearanceSettings');
-  appearancePreviewObserver?.disconnect();
-  appearancePreviewFrame = null; appearancePreviewReady = false;
   const editor = appearanceEditor(cfg.display, () => [], t('s.appearance.global'));
   editor.open = true;
-  const preview = h('div', { class: 'preview', hidden: true });
-  const selector = h('select', { id: 'appearancePreviewPage', 'aria-label': t('s.appearance.previewPage'), onchange: queuePreview },
-    ...(cfg.pages || []).map((p, index) => p.enabled !== false ? h('option', { value: index }, p.title) : null));
-  const toggle = h('button', { type: 'button', class: 'btn', onclick: () => {
-    preview.hidden = !preview.hidden;
-    toggle.textContent = preview.hidden ? t('s.appearance.showPreview') : t('s.appearance.hidePreview');
-    if (!appearancePreviewFrame && !preview.hidden) {
-      appearancePreviewFrame = h('iframe', { src: '../panel/?preview=1', title: 'Live appearance preview' });
-      preview.append(appearancePreviewFrame);
-      const frame = appearancePreviewFrame;
-      appearancePreviewObserver = new ResizeObserver(() => { frame.style.transform = 'scale(' + preview.clientWidth / 1333 + ')'; });
-      appearancePreviewObserver.observe(preview);
-    }
-    queuePreview();
-  } }, t('s.appearance.showPreview'));
-  root.replaceChildren(h('h3', {}, t('s.appearance.title')), h('p', { class: 'hint' }, t('s.ap.lead')),
-    editor, h('div', { class: 'row', style: { gap: '10px', marginBottom: '12px' } }, selector, toggle), preview);
+  root.replaceChildren(h('h3', {}, t('s.appearance.title')), h('p', { class: 'hint' }, t('s.ap.lead')), editor);
+  renderLooks();
 }
+
+// ---------------------------------------------------------------- appearance: themes, accent and the live preview
+// The panel's colour themes (style.css, body[data-theme]): each card is a small picture of a page in that theme.
+const LOOKS_THEMES = [
+  { id: 'default', bg: '#06080b', card: 'rgba(255,255,255,.045)', line: 'rgba(255,255,255,.08)', text: '#eef2f6', glow: 1 },
+  { id: 'amoled', bg: '#000', card: 'rgba(255,255,255,.035)', line: 'rgba(255,255,255,.06)', text: '#eef2f6', glow: 0 },
+  { id: 'midnight', bg: '#060a17', card: 'rgba(120,150,255,.07)', line: 'rgba(140,170,255,.13)', text: '#eef2f6', glow: 1 },
+  { id: 'warm', bg: '#0e0907', card: 'rgba(255,196,150,.06)', line: 'rgba(255,196,150,.1)', text: '#f6ede5', glow: 1 },
+  { id: 'graphite', bg: '#16181c', card: 'rgba(255,255,255,.06)', line: 'rgba(255,255,255,.1)', text: '#eef2f6', glow: .45 },
+];
+const LOOKS_ACCENTS = ['#2dd4bf', '#60a5fa', '#a78bfa', '#f472b6', '#f87171', '#fb923c', '#facc15', '#4ade80'];
+
+function setLook(path, value) {
+  setPath(cfg, path, value);
+  const input = document.querySelector(`[data-bind="${path}"]`);
+  if (input) input.value = value;
+  changed();
+  renderLooks();
+}
+
+function renderLooks() {
+  if (!cfg) return;
+  const d = cfg.display ||= {};
+  const theme = LOOKS_THEMES.some((x) => x.id === d.theme) ? d.theme : 'default';
+  const accent = /^#[0-9a-f]{6}$/i.test(d.accent || '') ? d.accent.toLowerCase() : '#2dd4bf';
+  $('themeGrid').replaceChildren(...LOOKS_THEMES.map((x) => {
+    const tile = (cls) => h('i', { class: cls, style: { background: x.card, borderColor: x.line } });
+    const screen = h('span', { class: 'tm', style: `background:${x.bg};--a:${accent};--glow:${x.glow};--tx:${x.text}` },
+      h('span', { class: 'tm-glow' }),
+      h('span', { class: 'tm-grid' }, h('i', { class: 'tm-big', style: { background: x.card, borderColor: x.line } }, h('b'), h('u')), tile('tm-a'), tile('tm-b')));
+    return h('button', { type: 'button', class: 'theme-card' + (x.id === theme ? ' on' : ''), role: 'radio', 'aria-checked': String(x.id === theme),
+      onclick: () => setLook('display.theme', x.id) }, screen, h('span', { class: 'tm-name' }, t('s.display.theme.' + x.id)));
+  }));
+  const custom = $('accentInput');
+  $('accentRow').replaceChildren(...LOOKS_ACCENTS.map((c) => h('button', { type: 'button', class: 'accent-dot' + (c === accent ? ' on' : ''),
+    style: { background: c }, title: c, 'aria-label': c, onclick: () => setLook('display.accent', c) })), custom);
+  custom.classList.toggle('on', !LOOKS_ACCENTS.includes(accent));
+  const sel = $('appearancePreviewPage'), keep = sel.value;
+  sel.replaceChildren(...(cfg.pages || []).map((p, index) => p.enabled !== false ? h('option', { value: index }, p.title || '(untitled)') : null).filter(Boolean));
+  if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+  renderLooksState();
+}
+
+// what the preview shows against what the phone has: Save and Revert sit next to it
+function renderLooksState() {
+  const dirty = !!cfg && JSON.stringify(cfg) !== saved;
+  $('looksSave').disabled = $('looksRevert').disabled = !dirty;
+  $('looksState').textContent = dirty ? t('s.looks.unsaved') : t('s.looks.saved');
+  $('looksState').classList.toggle('dirty', dirty);
+}
+
+// The real panel in an iframe, fed the unsaved settings: made once, the first time the section opens.
+function ensureLooksPreview() {
+  if (appearancePreviewFrame) return;
+  const box = $('looksPreview');
+  appearancePreviewFrame = h('iframe', { src: '../panel/?preview=1', title: 'Live appearance preview' });
+  box.append(appearancePreviewFrame);
+  const frame = appearancePreviewFrame;
+  appearancePreviewObserver = new ResizeObserver(() => { frame.style.transform = 'scale(' + box.clientWidth / 1333 + ')'; });
+  appearancePreviewObserver.observe(box);
+}
+$('appearancePreviewPage').onchange = queuePreview;
+$('looksSave').onclick = () => save();
+$('looksRevert').onclick = () => $('revert').click();
+$('accentInput').addEventListener('input', () => renderLooks());
 
 const t = (k, v) => (window.PhoneBoxI18n ? window.PhoneBoxI18n.t(k, v) : k);
 const tc = (s) => (window.PhoneBoxI18n?.tc ? window.PhoneBoxI18n.tc(s) : s);
@@ -4214,6 +4311,7 @@ function route() {
   document.querySelectorAll('section').forEach((s) => s.classList.toggle('on', s.id === id));
   document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.getAttribute('href') === '#' + id));
   if (id === 'webhooks') loadPushed();
+  if (id === 'looks') ensureLooksPreview();
   fitLeads();
 }
 window.addEventListener('hashchange', route);

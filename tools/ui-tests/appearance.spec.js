@@ -72,7 +72,7 @@ test('page presets inherit global edge padding that the preset does not override
 test('desktop appearance preview applies unsaved changes and Save persists them',async({page})=>{
   await show(page);
   await page.setViewportSize({width:1280,height:1000});
-  await page.goto('/settings/#general');
+  await page.goto('/settings/#looks');
   const editor=page.locator('#appearanceSettings');
   await editor.getByRole('combobox',{name:'Surface style',exact:true}).selectOption('flat');
   const radius=editor.getByRole('slider',{name:'Corner radius',exact:true});
@@ -80,7 +80,6 @@ test('desktop appearance preview applies unsaved changes and Save persists them'
   await radius.focus();await radius.press('Home');
   const spacing=editor.getByRole('slider',{name:'Widget spacing',exact:true});
   await spacing.focus();await spacing.press('ArrowLeft');
-  await editor.getByRole('button',{name:'Show live appearance preview',exact:true}).click();
   const frame=page.frameLocator('iframe[title="Live appearance preview"]');
   await expect.poll(()=>css(frame.locator('.grid'),'gap')).toBe('11px');
   await expect.poll(()=>css(frame.locator('.w-note'),'borderTopLeftRadius')).toBe('0px');
@@ -190,13 +189,12 @@ test('desktop settings font and font size controls preview and persist',async({p
   await show(page);
   const baseNote=parseFloat(await css(page.locator('.w-note .note-t'),'fontSize'));
   await page.setViewportSize({width:1280,height:1000});
-  await page.goto('/settings/#general');
+  await page.goto('/settings/#looks');
   const editor=page.locator('#appearanceSettings');
   await editor.getByRole('combobox',{name:'Font',exact:true}).selectOption('mono');
   const fontSize=editor.getByRole('slider',{name:'Font size',exact:true});
   await expect(fontSize).toHaveValue('100');
   await fontSize.focus();await fontSize.press('End');
-  await editor.getByRole('button',{name:'Show live appearance preview',exact:true}).click();
   const frame=page.frameLocator('iframe[title="Live appearance preview"]');
   await expect.poll(()=>css(frame.locator('.w-note'),'fontFamily')).toMatch(/Mono|monospace/i);
   await expect.poll(async()=>parseFloat(await css(frame.locator('.w-audio-mixer .w-title'),'fontSize'))).toBeCloseTo(22,0);
