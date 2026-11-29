@@ -250,3 +250,30 @@ test('compact 4-limit quota percentage text scales with widget fontScale',async(
   expect(scaledPct).toBeCloseTo(33, 0);
 });
 
+
+test('the appearance preview stays on its page while colours change, and the colour picker stays open',async({page})=>{
+  await page.setViewportSize({width:1280,height:1000});
+  await page.goto('/settings/#looks');
+  const frame=page.frameLocator('iframe[title="Live appearance preview"]');
+  const dots=frame.locator('#dots i');
+  await expect.poll(()=>dots.count()).toBeGreaterThan(2);
+  await dots.nth(2).dispatchEvent('click'); // the dots are tiny in the scaled preview
+  await expect(dots.nth(2)).toHaveClass(/\bon\b/);
+  await page.locator('#themeGrid .theme-card',{hasText:'Warm'}).click();
+  await expect.poll(()=>frame.locator('body').evaluate((b)=>b.dataset.theme)).toBe('warm');
+  await page.locator('.accent-dot').nth(2).click();
+  await expect.poll(()=>frame.locator('html').evaluate((e)=>getComputedStyle(e).getPropertyValue('--accent'))).toBe('rgb(167, 139, 250)');
+  await expect(dots.nth(2)).toHaveClass(/\bon\b/);
+  // the colour input is never moved while it is used (moving it closes the browser's picker)
+  const moved=await page.evaluate(async()=>{
+    const input=document.getElementById('accentInput'),before=input.previousElementSibling;
+    input.value='#123456';input.dispatchEvent(new Event('input'));
+    await new Promise((r)=>setTimeout(r,300));
+    return {stays:input.isConnected&&input.previousElementSibling===before,on:input.classList.contains('on')};
+  });
+  expect(moved).toEqual({stays:true,on:true});
+  await expect(dots.nth(2)).toHaveClass(/\bon\b/);
+  // picking a page in the list above the preview still goes there
+  await page.locator('#appearancePreviewPage').selectOption({index:1});
+  await expect(dots.nth(1)).toHaveClass(/\bon\b/);
+});

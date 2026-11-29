@@ -1577,7 +1577,8 @@ function sendPreview() {
   if (previewFrame && previewReady && stageMode === 'live')
     previewFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, page: selPage }, location.origin);
   if (appearancePreviewFrame && appearancePreviewReady)
-    appearancePreviewFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, page: Number($('appearancePreviewPage')?.value || 0) }, location.origin);
+    appearancePreviewFrame.contentWindow.postMessage({ type: 'phonebox-preview', config, page: looksPageAsked ? Number($('appearancePreviewPage')?.value || 0) : null }, location.origin);
+  if (appearancePreviewFrame && appearancePreviewReady) looksPageAsked = false;
 }
 function queuePreview() { clearTimeout(previewTimer); previewTimer = setTimeout(sendPreview, 120); }
 
@@ -3731,6 +3732,9 @@ function renderControlSettings() {
 }
 
 let appearancePreviewFrame = null, appearancePreviewReady = false, appearancePreviewObserver = null;
+// The Appearance preview goes to the page in its list only when it opens or a page is picked there; a change of colour
+// or theme leaves it on the page you swiped or tapped to.
+let looksPageAsked = true;
 
 function appearanceEditor(owner, parents, label, widget = false) {
   const root = h('details', { 'aria-label': label, class: 'appearance-editor', style: { marginTop: '12px' } });
@@ -3832,9 +3836,13 @@ function renderLooks() {
     return h('button', { type: 'button', class: 'theme-card' + (x.id === theme ? ' on' : ''), role: 'radio', 'aria-checked': String(x.id === theme),
       onclick: () => setLook('display.theme', x.id) }, screen, h('span', { class: 'tm-name' }, t('s.display.theme.' + x.id)));
   }));
+  // The swatches are made once and only marked afterwards: the colour input beside them must stay where it is, or the
+  // browser closes its colour picker while you are still choosing.
   const custom = $('accentInput');
-  $('accentRow').replaceChildren(...LOOKS_ACCENTS.map((c) => h('button', { type: 'button', class: 'accent-dot' + (c === accent ? ' on' : ''),
-    style: { background: c }, title: c, 'aria-label': c, onclick: () => setLook('display.accent', c) })), custom);
+  if (!$('accentRow').querySelector('.accent-dot'))
+    custom.before(...LOOKS_ACCENTS.map((c) => h('button', { type: 'button', class: 'accent-dot', 'data-c': c,
+      style: { background: c }, title: c, 'aria-label': c, onclick: () => setLook('display.accent', c) })));
+  for (const dot of $('accentRow').querySelectorAll('.accent-dot')) dot.classList.toggle('on', dot.dataset.c === accent);
   custom.classList.toggle('on', !LOOKS_ACCENTS.includes(accent));
   const sel = $('appearancePreviewPage'), keep = sel.value;
   sel.replaceChildren(...(cfg.pages || []).map((p, index) => p.enabled !== false ? h('option', { value: index }, p.title || '(untitled)') : null).filter(Boolean));
@@ -3860,10 +3868,11 @@ function ensureLooksPreview() {
   appearancePreviewObserver = new ResizeObserver(() => { frame.style.transform = 'scale(' + box.clientWidth / 1333 + ')'; });
   appearancePreviewObserver.observe(box);
 }
-$('appearancePreviewPage').onchange = queuePreview;
+$('appearancePreviewPage').onchange = () => { looksPageAsked = true; queuePreview(); };
 $('looksSave').onclick = () => save();
 $('looksRevert').onclick = () => $('revert').click();
-$('accentInput').addEventListener('input', () => renderLooks());
+// after the form's own handler has taken the colour into the settings
+$('accentInput').addEventListener('input', () => setTimeout(renderLooks));
 
 const t = (k, v) => (window.PhoneBoxI18n ? window.PhoneBoxI18n.t(k, v) : k);
 const tc = (s) => (window.PhoneBoxI18n?.tc ? window.PhoneBoxI18n.tc(s) : s);
